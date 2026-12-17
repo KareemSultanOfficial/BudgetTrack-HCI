@@ -1,0 +1,18 @@
+{
+  "/identitytoolkit.googleapis.com/**": {
+    "target": "http://127.0.0.1:9099",
+    "changeOrigin": true
+  },
+  "/securetoken.googleapis.com/**": {
+    "target": "http://127.0.0.1:9099",
+    "changeOrigin": true
+  },
+  "/google.firestore.v1.Firestore/**": {
+    "target": "http://127.0.0.1:8086",
+    "changeOrigin": true
+  },
+  "/v1/projects/demo-budget-track/**": {
+    "target": "http://127.0.0.1:8086",
+    "changeOrigin": true
+  }
+}
