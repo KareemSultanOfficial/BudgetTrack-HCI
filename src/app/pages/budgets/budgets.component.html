@@ -1,0 +1,37 @@
+<app-page-heading title="Budgets" description="Set monthly spending limits for each category." />
+<app-data-status label="budgets" [loading]="loading()" [error]="error()" (retry)="refresh()" />
+@if (!loading() && !error()) {
+  <div class="summary-row">
+    <div class="summary-cards">
+      <app-summary-card label="Total budget" [value]="limit() | usd" />
+      <app-summary-card label="Spent" [value]="spent() | usd" />
+      <app-summary-card label="Remaining" [value]="(limit() - spent()) | usd" />
+    </div>
+    <button mat-flat-button class="primary" type="button" (click)="edit()">+ Create Budget</button>
+  </div>
+  <app-month-picker label="Budget month" [value]="month()" (monthChange)="month.set($event)" />
+  @if (rows().length) {
+    <div class="table-panel panel" tabindex="0" role="region" aria-label="Category budgets table">
+      <table class="budgets-table">
+        <caption class="sr-only">Category budgets</caption>
+        <thead><tr><th scope="col">Category</th><th scope="col">Limit</th><th scope="col">Spent</th><th scope="col">Remaining</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          @for (row of rows(); track row.budget.id) {
+            <tr>
+              <td>{{ row.budget.category }}</td><td>{{ row.budget.limit | usd }}</td>
+              <td>{{ row.spent | usd }}</td><td [class.negative]="row.remaining < 0">{{ row.remaining | usd }}</td>
+              <td><app-record-actions [name]="row.budget.category" (edit)="edit(row.budget)" (remove)="remove(row.budget)" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <section class="panel padded progress-panel" aria-labelledby="overall-budget">
+      <div class="progress-label"><h2 id="overall-budget">Overall budget</h2><span class="footnote">{{ progress() }}%</span></div>
+      <p class="footnote">{{ spent() | usd }} of {{ limit() | usd }}</p>
+      <app-progress [value]="progress()" [over]="spent() > limit()" label="Overall budget used" />
+    </section>
+  } @else {
+    <p class="panel data-state">No budgets for this month. Create a budget to set a spending limit.</p>
+  }
+}
