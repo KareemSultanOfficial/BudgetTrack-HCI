@@ -1,0 +1,31 @@
+<app-page-heading title="Income" description="Track your income sources and amounts." />
+@let state = service.state();
+<app-data-status label="income" [loading]="state.loading" [error]="state.error" (retry)="service.refresh()" />
+@if (!state.loading && !state.error) {
+  <div class="summary-row">
+    <div class="summary-cards">
+      <app-summary-card label="Monthly income" [value]="monthlyTotal() | usd" />
+      <app-summary-card label="Income sources" [value]="sources()" />
+    </div>
+    <button mat-flat-button class="primary" type="button" (click)="edit()">+ Add Income</button>
+  </div>
+  @if (rows().length) {
+    <div class="table-panel panel" tabindex="0" role="region" aria-label="Income sources table">
+      <table class="income-table">
+        <caption class="sr-only">Income sources</caption>
+        <thead><tr><th scope="col">Source</th><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          @for (entry of rows(); track entry.id) {
+            <tr>
+              <td>{{ entry.source }}</td><td>{{ (entry.date + 'T00:00:00Z') | date:'MMM d, y':'UTC' }}</td>
+              <td>{{ entry.amount | usd }}</td>
+              <td><app-record-actions [name]="entry.source" (edit)="edit(entry)" (remove)="remove(entry)" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="panel data-state">No income yet. Add an income source to get started.</p>
+  }
+}
