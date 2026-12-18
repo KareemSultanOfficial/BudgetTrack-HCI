@@ -1,0 +1,33 @@
+<app-page-heading title="Goals" description="Set savings goals and track your progress." />
+@let state = service.state();
+<app-data-status label="goals" [loading]="state.loading" [error]="state.error" (retry)="service.refresh()" />
+@if (!state.loading && !state.error) {
+  <div class="summary-row">
+    <div class="summary-cards">
+      <app-summary-card label="Total saved" [value]="saved() | usd" />
+      <app-summary-card label="Active goals" [value]="active()" />
+    </div>
+    <button mat-flat-button class="primary" type="button" (click)="edit()">+ Add Goal</button>
+  </div>
+  @if (rows().length) {
+    <div class="goal-grid">
+      @for (goal of rows(); track goal.id) {
+        <article class="panel padded goal-card">
+          <h2>{{ goal.name }}</h2>
+          <p class="muted">{{ goal.saved | usd }} / {{ goal.target | usd }}</p>
+          <p class="goal-percentage">{{ percentage(goal.saved, goal.target) }}% saved</p>
+          <p class="footnote">Target: {{ (goal.deadline + 'T00:00:00Z') | date:'MMMM y':'UTC' }}</p>
+          <div class="record-actions">
+            <button class="text-action" type="button" [attr.aria-label]="'Update savings for ' + goal.name" (click)="update(goal)">Update savings</button>
+            <span aria-hidden="true"> / </span>
+            <button class="text-action" type="button" [attr.aria-label]="'Edit ' + goal.name" (click)="edit(goal)">Edit</button>
+            <span aria-hidden="true"> / </span>
+            <button class="text-action" type="button" [attr.aria-label]="'Delete ' + goal.name" (click)="remove(goal)">Delete</button>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <p class="panel data-state">No goals yet. Add a goal to start tracking your savings.</p>
+  }
+}
