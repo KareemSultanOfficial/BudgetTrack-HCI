@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function owns(data) {
+      return signedIn() && data.userId == request.auth.uid;
+    }
+    function fields(data, keys) {
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+    function label(value) {
+      return value is string && value.size() > 0 && value.size() <= 100 &&
+        value.matches('.*[^ ].*');
+    }
+    function amount(value, minimum) {
+      return value is int && value >= minimum && value <= 100000000;
+    }
+    function date(value) {
+      return value is string && value >= '1900-01-01' &&
+        value.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])');
+    }
+    function month(value) {
+      return value is string && value >= '1900-01' &&
+        value.matches('[0-9]{4}-(0[1-9]|1[0-2])');
+    }
+    function category(value) {
+      return value in ['Food', 'Transport', 'Bills', 'Shopping', 'Housing', 'Health', 'Entertainment', 'Other'];
+    }
+    function expense(data) {
+      return fields(data, ['userId', 'name', 'amount', 'date', 'category', 'recurring']) &&
+        label(data.name) && amount(data.amount, 1) && date(data.date) &&
+        category(data.category) && data.recurring is bool;
+    }
+    function income(data) {
+      return fields(data, ['userId', 'source', 'amount', 'date']) &&
+        label(data.source) && amount(data.amount, 1) && date(data.date);
+    }
+    function budget(data, id) {
+      return fields(data, ['userId', 'category', 'limit', 'month']) &&
+        category(data.category) && amount(data.limit, 1) && month(data.month) &&
+        id == data.userId + '_' + data.month + '_' + data.category;
+    }
+    function goal(data) {
+      return fields(data, ['userId', 'name', 'target', 'saved', 'deadline', 'history']) &&
+        label(data.name) && amount(data.target, 1) && amount(data.saved, 0) &&
+        date(data.deadline) && data.history is map && data.history.size() > 0;
+    }
+    function profile(data) {
+      return data.keys().hasAll(['name', 'email']) &&
+        data.keys().hasOnly(['name', 'email', 'demoLoaded']) &&
+        data.name is string && data.name.size() <= 100 &&
+        data.email == request.auth.token.email &&
+        (!('demoLoaded' in data) || data.demoLoaded == true);
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid &&
+        profile(request.resource.data);
+    }
+    match /expenses/{id} {
+      allow read, delete: if owns(resource.data);
+      allow create: if owns(request.resource.data) && expense(request.resource.data);
+      allow update: if owns(resource.data) && owns(request.resource.data) && expense(request.resource.data);
+    }
+    match /income/{id} {
+      allow read, delete: if owns(resource.data);
+      allow create: if owns(request.resource.data) && income(request.resource.data);
+      allow update: if owns(resource.data) && owns(request.resource.data) && income(request.resource.data);
+    }
+    match /budgets/{id} {
+      // A budget transaction also checks whether the account's destination document exists.
+      allow get: if (signedIn() && resource == null && id.split('_')[0] == request.auth.uid) || owns(resource.data);
+      allow list, delete: if owns(resource.data);
+      allow create: if owns(request.resource.data) && budget(request.resource.data, id);
+      allow update: if owns(resource.data) && owns(request.resource.data) && budget(request.resource.data, id);
+    }
+    match /goals/{id} {
+      allow read, delete: if owns(resource.data);
+      allow create: if owns(request.resource.data) && goal(request.resource.data);
+      allow update: if owns(resource.data) && owns(request.resource.data) && goal(request.resource.data);
+    }
+  }
+}
