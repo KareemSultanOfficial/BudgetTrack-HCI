@@ -1,0 +1,22 @@
+@if (kind() === 'trend') {
+  <p class="chart-legend footnote">Income <span aria-hidden="true">/</span> Expenses</p>
+  @if (trend().length) {
+    <div class="trend-canvas"><canvas #canvas aria-hidden="true"></canvas></div>
+    <table class="sr-only">
+      <caption>Income versus expenses by month</caption>
+      <thead><tr><th scope="col">Month</th><th scope="col">Income</th><th scope="col">Expenses</th></tr></thead>
+      <tbody>
+        @for (item of trend(); track item.month) {
+          <tr><th scope="row">{{ (item.month + '-01T00:00:00Z') | date:'MMMM y':'UTC' }}</th><td>{{ item.income | usd }}</td><td>{{ item.expenses | usd }}</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+} @else if (spending().length) {
+  <div class="spending-canvas" [style.height.px]="spending().length * 52 - 10"><canvas #canvas aria-hidden="true"></canvas></div>
+  <ul class="sr-only" aria-label="Spending by category">
+    @for (item of spending(); track item.category) { <li>{{ item.category }}: {{ item.amount | usd }}</li> }
+  </ul>
+} @else {
+  <p class="muted">No spending recorded for this month.</p>
+}
