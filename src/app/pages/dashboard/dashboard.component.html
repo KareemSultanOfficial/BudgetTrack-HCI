@@ -1,0 +1,42 @@
+<app-page-heading title="Dashboard" [description]="'Your financial overview for ' + ((monthDate + 'T00:00:00Z') | date:'MMMM y':'UTC')" />
+@let state = reports.dashboardStatus();
+@let data = reports.dashboard();
+<app-data-status label="dashboard" [loading]="state.loading" [error]="state.error" (retry)="reports.refresh()" />
+@if (!state.loading && !state.error) {
+  <div class="summary-cards dashboard-summary">
+    <app-summary-card label="Total balance" [value]="data.balance | usd" />
+    <app-summary-card label="Income" [value]="data.income | usd" />
+    <app-summary-card label="Expenses" [value]="data.expenses | usd" />
+    <app-summary-card label="Savings goal" [value]="data.goal ? percentage(data.goal.saved, data.goal.target) + '%' : '0%'" />
+  </div>
+  @if (!data.hasData) {
+    <div class="panel padded demo-panel">
+      <div>
+        <p>Add your first records or load fictional transactions to explore BudgetTrack.</p>
+        @if (demoError()) { <p class="form-error" role="alert">{{ demoError() }}</p> }
+      </div>
+      <button mat-flat-button class="primary" type="button" [disabled]="busy()" (click)="loadDemo()">{{ busy() ? 'Loading…' : 'Load demo data' }}</button>
+    </div>
+  }
+  <div class="two-panels">
+    <section class="panel padded chart-panel" aria-labelledby="income-expense">
+      <h2 id="income-expense">Income vs Expenses</h2>
+      <app-finance-chart kind="trend" [trend]="data.trend" />
+    </section>
+    <section class="panel padded chart-panel" aria-labelledby="spending-category">
+      <h2 id="spending-category">Spending by Category</h2>
+      <app-finance-chart kind="spending" [spending]="data.spending" />
+    </section>
+  </div>
+  <section class="panel padded dashboard-goal" aria-labelledby="savings-goals">
+    <h2 id="savings-goals">Savings Goals</h2>
+    @if (data.goal; as goal) {
+      @let progress = percentage(goal.saved, goal.target);
+      <p>{{ goal.name }} — {{ goal.saved | usd }} / {{ goal.target | usd }}</p>
+      <app-progress [value]="progress" [trackless]="true" [label]="goal.name + ' progress'" />
+      <p class="footnote">{{ progress }}% completed</p>
+    } @else {
+      <p class="muted">No savings goals yet.</p>
+    }
+  </section>
+}
