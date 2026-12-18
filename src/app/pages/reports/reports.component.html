@@ -1,0 +1,61 @@
+<app-page-heading title="Reports" description="Review your financial performance." />
+@let state = service.status();
+@let data = report();
+<app-data-status label="reports" [loading]="state.loading" [error]="state.error" (retry)="service.refresh()" />
+@if (!state.loading && !state.error) {
+  <div class="summary-row">
+    <div class="summary-cards">
+      <app-summary-card label="Income" [value]="data.income | usd" />
+      <app-summary-card label="Expenses" [value]="data.expenses | usd" />
+      <app-summary-card label="Net income" [value]="data.net | usd" />
+    </div>
+    <button mat-flat-button class="primary" type="button" (click)="generate()">Generate Report</button>
+    <span class="sr-only" role="status">{{ status() }}</span>
+  </div>
+  <app-month-picker label="Report month" [value]="month()" (monthChange)="selectMonth($event)" />
+  <div class="two-panels">
+    <section class="panel padded report-progress" aria-labelledby="report-income-expenses">
+      <h2 id="report-income-expenses">Income vs Expenses</h2>
+      @let incomeProgress = percentage(data.income, maximum());
+      @let expenseProgress = percentage(data.expenses, maximum());
+      <div class="progress-panel">
+        <div class="progress-label"><strong>Income</strong><span class="footnote">{{ incomeProgress }}%</span></div>
+        <p class="footnote">{{ data.income | usd }}</p>
+        <app-progress [value]="incomeProgress" label="Income relative to the larger monthly total" />
+      </div>
+      <div class="progress-panel">
+        <div class="progress-label"><strong>Expenses</strong><span class="footnote">{{ expenseProgress }}%</span></div>
+        <p class="footnote">{{ data.expenses | usd }}</p>
+        <app-progress [value]="expenseProgress" label="Expenses relative to the larger monthly total" />
+      </div>
+    </section>
+    <section class="panel padded budget-variance" aria-labelledby="budget-variance">
+      <h2 id="budget-variance">Budget Variance</h2>
+      @if (data.hasBudgets) {
+        <p>Budget: {{ data.limit | usd }}</p>
+        <p>Actual spending: {{ data.expenses | usd }}</p>
+        <p class="variance-result" [class.negative]="data.variance > 0">
+          @if (data.variance === 0) { On budget } @else {
+            {{ abs(data.variance) | usd }} {{ data.variance > 0 ? 'over' : 'under' }} budget
+          }
+        </p>
+        <p class="footnote">Actual − budget = {{ data.variance | usd }}</p>
+      } @else {
+        <p class="muted">No budgets for this month.</p>
+      }
+    </section>
+  </div>
+  <section class="panel padded report-savings" aria-labelledby="savings-progress">
+    <h2 id="savings-progress">Savings Progress</h2>
+    @if (data.target > 0) {
+      @let progress = percentage(data.saved, data.target);
+      <div class="progress-panel">
+        <div class="progress-label"><strong>All goals</strong><span class="footnote">{{ progress }}%</span></div>
+        <p class="footnote">{{ data.saved | usd }} of {{ data.target | usd }}</p>
+        <app-progress [value]="progress" label="Savings progress for all goals" />
+      </div>
+    } @else {
+      <p class="muted">No savings goals recorded for this month.</p>
+    }
+  </section>
+}
