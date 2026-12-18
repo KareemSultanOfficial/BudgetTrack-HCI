@@ -1,0 +1,34 @@
+<app-page-heading title="Expenses" description="Track and manage your expenses." />
+@let state = service.state();
+<app-data-status label="expenses" [loading]="state.loading" [error]="state.error" (retry)="service.refresh()" />
+@if (!state.loading && !state.error) {
+  <div class="summary-row">
+    <div class="summary-cards"><app-summary-card label="Monthly expenses" [value]="monthlyTotal() | usd" /></div>
+    <button mat-flat-button class="primary" type="button" (click)="edit()">+ Add Expense</button>
+  </div>
+  <select class="category-filter" aria-label="Filter expenses by category" [value]="filter()" (change)="setFilter($event)">
+    <option value="">All categories</option>
+    @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
+  </select>
+
+  @if (rows().length) {
+    <div class="table-panel panel" tabindex="0" role="region" aria-label="Expenses table">
+      <table class="expenses-table">
+        <caption class="sr-only">Expenses</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Recurring</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          @for (expense of rows(); track expense.id) {
+            <tr>
+              <td>{{ expense.name }}</td><td>{{ expense.category }}</td><td>{{ (expense.date + 'T00:00:00Z') | date:'MMM d, y':'UTC' }}</td>
+              <td>{{ expense.amount | usd:'1.2-2' }}</td><td>{{ expense.recurring ? 'Yes' : 'No' }}</td>
+              <td><app-record-actions [name]="expense.name" (edit)="edit(expense)" (remove)="remove(expense)" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="footnote">Showing {{ rows().length }} {{ rows().length === 1 ? 'expense' : 'expenses' }}</p>
+  } @else {
+    <p class="panel data-state">{{ filter() ? 'No expenses in this category.' : 'No expenses yet. Add an expense to get started.' }}</p>
+  }
+}

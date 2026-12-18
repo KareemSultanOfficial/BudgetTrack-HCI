@@ -1,0 +1,53 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content class="dialog-fields">
+    @for (field of data.fields; track field.key) {
+      @if (field.type === 'checkbox') {
+        <mat-checkbox [formControlName]="field.key">{{ field.label }}</mat-checkbox>
+      } @else {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ field.label }}</mat-label>
+          @switch (field.type) {
+            @case ('category') {
+              <mat-select [formControlName]="field.key" required>
+                @for (category of categories; track category) {
+                  <mat-option [value]="category">{{ category }}</mat-option>
+                }
+              </mat-select>
+            }
+            @case ('date') {
+              <input matInput type="date" min="1900-01-01" [formControlName]="field.key" required>
+            }
+            @case ('month') {
+              <input matInput type="month" min="1900-01" [formControlName]="field.key" required>
+            }
+            @case ('text') {
+              <input matInput type="text" maxlength="100" [formControlName]="field.key" required>
+            }
+            @default {
+              <input
+                matInput
+                type="number"
+                [min]="getMinAmount(field.type)"
+                [max]="maxAmount"
+                step="0.01"
+                [formControlName]="field.key"
+                required
+              >
+            }
+          }
+          <mat-error>{{ getErrorMessage(field.type) }}</mat-error>
+        </mat-form-field>
+      }
+    }
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close type="button" [disabled]="saving()">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">{{ getSubmitLabel() }}</button>
+  </mat-dialog-actions>
+</form>
